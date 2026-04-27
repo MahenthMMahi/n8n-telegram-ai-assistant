@@ -1,0 +1,168 @@
+{
+"nodes": [
+{
+"parameters": {
+"updates": ["message"],
+"additionalFields": {}
+},
+"type": "n8n-nodes-base.telegramTrigger",
+"typeVersion": 1.2,
+"position": [0,0],
+"id": "telegram-trigger",
+"name": "Telegram Trigger",
+"webhookId": "",
+"credentials": {}
+},
+{
+"parameters": {
+"promptType": "define",
+"text": "={{ $json.message.text }}",
+"options": {
+"systemMessage": "You're the user's personal assistant on Telegram. You handle emails, calendar, expenses, and quick questions. Use available tools appropriately. Ask for missing details. Keep replies concise and human."
+}
+},
+"type": "@n8n/n8n-nodes-langchain.agent",
+"typeVersion": 3.1,
+"position": [208,0],
+"id": "ai-agent",
+"name": "AI Agent"
+},
+{
+"parameters": {
+"model": {
+"__rl": true,
+"mode": "list",
+"value": "gpt-5-mini"
+},
+"builtInTools": {
+"webSearch": {
+"searchContextSize": "medium"
+}
+},
+"options": {}
+},
+"type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+"typeVersion": 1.3,
+"position": [-208,208],
+"id": "openai-model",
+"name": "OpenAI Chat Model",
+"credentials": {}
+},
+{
+"parameters": {
+"chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+"text": "={{ $json.output }}",
+"additionalFields": {
+"appendAttribution": false
+}
+},
+"type": "n8n-nodes-base.telegram",
+"typeVersion": 1.2,
+"position": [560,0],
+"id": "telegram-send",
+"name": "Send a text message",
+"webhookId": "",
+"credentials": {}
+},
+{
+"parameters": {
+"sessionIdType": "customKey",
+"sessionKey": "USER_SESSION"
+},
+"type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+"typeVersion": 1.3,
+"position": [-48,208],
+"id": "memory",
+"name": "Simple Memory"
+},
+{
+"parameters": {
+"descriptionType": "manual",
+"toolDescription": "Create an event in Google Calendar",
+"calendar": {
+"__rl": true,
+"mode": "list",
+"value": "[your-email@gmail.com](mailto:your-email@gmail.com)"
+},
+"start": "={{ $fromAI('Start', '', 'string') }}",
+"end": "={{ $fromAI('End', '', 'string') }}"
+},
+"type": "n8n-nodes-base.googleCalendarTool",
+"typeVersion": 1.3,
+"position": [288,208],
+"id": "calendar-tool",
+"name": "Create an event in Google Calendar",
+"credentials": {}
+},
+{
+"parameters": {
+"descriptionType": "manual",
+"toolDescription": "Send a message in Gmail",
+"sendTo": "={{ $fromAI('To', '', 'string') }}",
+"subject": "={{ $fromAI('Subject', '', 'string') }}",
+"emailType": "text",
+"message": "={{ $fromAI('Message', '', 'string') }}",
+"options": {
+"appendAttribution": false
+}
+},
+"type": "n8n-nodes-base.gmailTool",
+"typeVersion": 2.2,
+"position": [112,208],
+"id": "gmail-tool",
+"name": "Send a message in Gmail",
+"credentials": {}
+},
+{
+"parameters": {
+"descriptionType": "manual",
+"toolDescription": "append row(s) in sheet in Google Sheets",
+"operation": "append",
+"documentId": {
+"__rl": true,
+"value": "YOUR_SHEET_ID",
+"mode": "list"
+},
+"sheetName": {
+"__rl": true,
+"value": "Sheet1",
+"mode": "list"
+}
+},
+"type": "n8n-nodes-base.googleSheetsTool",
+"typeVersion": 4.7,
+"position": [480,208],
+"id": "sheets-append",
+"name": "Append row in sheet in Google Sheets",
+"credentials": {}
+}
+],
+"connections": {
+"Telegram Trigger": {
+"main": [[{ "node": "AI Agent", "type": "main", "index": 0 }]]
+},
+"AI Agent": {
+"main": [[{ "node": "Send a text message", "type": "main", "index": 0 }]]
+},
+"OpenAI Chat Model": {
+"ai_languageModel": [[{ "node": "AI Agent", "type": "ai_languageModel", "index": 0 }]]
+},
+"Simple Memory": {
+"ai_memory": [[{ "node": "AI Agent", "type": "ai_memory", "index": 0 }]]
+},
+"Create an event in Google Calendar": {
+"ai_tool": [[{ "node": "AI Agent", "type": "ai_tool", "index": 0 }]]
+},
+"Send a message in Gmail": {
+"ai_tool": [[{ "node": "AI Agent", "type": "ai_tool", "index": 0 }]]
+},
+"Append row in sheet in Google Sheets": {
+"ai_tool": [[{ "node": "AI Agent", "type": "ai_tool", "index": 0 }]]
+}
+},
+"pinData": {},
+"meta": {
+"templateCredsSetupCompleted": false,
+"publicTemplate": true
+}
+}
